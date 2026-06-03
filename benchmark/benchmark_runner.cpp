@@ -139,8 +139,13 @@ void BenchmarkRunner::RunBenchmark(Benchmark *benchmark) {
 		LogLine(error_data.Message());
 		return;
 	}
-	auto nruns = benchmark->NRuns();
-	for (size_t i = 0; i < nruns + 1; i++) {
+	// With --no-warmup: skip the cold warmup iteration AND drop the repeat
+	// hot iterations.  Run the benchmark exactly once, with hotrun=true so
+	// it gets logged.  Models a stream of unique queries that hit a cold
+	// cache, and cuts wall-time for characterization runs.
+	auto nruns = configuration.no_warmup ? 1 : benchmark->NRuns();
+	size_t start_iter = configuration.no_warmup ? 1 : 0;
+	for (size_t i = start_iter; i < nruns + 1; i++) {
 		bool hotrun = i > 0;
 		if (hotrun) {
 			Log(StringUtil::Format("%s\t%d\t", benchmark->name, i));
@@ -218,6 +223,8 @@ void print_help() {
 	                "look for the 'benchmarks' directory\n");
 	fprintf(stderr, "              --disable-timeout      Disables killing the run after a certain amount of time has "
 	                "passed (30 seconds by default)\n");
+	fprintf(stderr, "              --no-warmup            Skip the warmup iteration and the repeat hot iterations; "
+	                "run each benchmark exactly once (cold-cache-like)\n");
 	fprintf(stderr,
 	        "              [name_pattern]         Run only the benchmark which names match the specified name pattern, "
 	        "e.g., DS.* for TPC-DS benchmarks\n");
@@ -296,6 +303,8 @@ void parse_arguments(const int arg_counter, char const *const *arg_values) {
 			instance.configuration.meta = BenchmarkMetaType::QUERY;
 		} else if (arg == "--disable-timeout") {
 			instance.configuration.timeout_duration = optional_idx();
+		} else if (arg == "--no-warmup") {
+			instance.configuration.no_warmup = true;
 		} else if (StringUtil::StartsWith(arg, "--out=") || StringUtil::StartsWith(arg, "--log=")) {
 			auto splits = StringUtil::Split(arg, '=');
 			if (splits.size() != 2) {
