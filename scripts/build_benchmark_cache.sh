@@ -41,7 +41,7 @@ build_tpch_cache() {
     # is what benchmark/large/tpch-sf100/load.sql does to bound memory. Default
     # here is the fast parallel path; set CHUNKED=1 to fall back to the
     # memory-bounded sequential pattern for large scales on small machines.
-    local sql="INSTALL tpch; LOAD tpch;"
+    local sql="LOAD tpch;"
     if [[ -n "${CHUNKED:-}" && $sf -gt 10 ]]; then
         local children=10
         for ((step=0; step<children; step++)); do
@@ -67,7 +67,7 @@ build_tpcds_cache() {
 
     echo "[build] tpcds sf=${sf} -> $cache_file"
 
-    "$DUCKDB_BIN" "$cache_file" -c "INSTALL tpcds; LOAD tpcds; CALL dsdgen(sf=${sf});"
+    "$DUCKDB_BIN" "$cache_file" -c "LOAD tpcds; CALL dsdgen(sf=${sf});"
     echo "[done]  $cache_file ($(du -h "$cache_file" | cut -f1))"
 }
 
